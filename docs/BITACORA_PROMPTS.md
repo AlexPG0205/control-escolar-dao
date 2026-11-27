@@ -389,4 +389,10 @@ resultados de pruebas y commits.
 
 **Pruebas:** no se ejecutaron en este paso.
 
-**Commit asociado:** pendiente (este documento no fue incluido en un commit durante la sesión).
+**Commit asociado:** `30f5cbb`.
+
+---
+
+## Sesión completa
+
+El export completo de la sesión está en `docs/sesion_opencode.md`.
