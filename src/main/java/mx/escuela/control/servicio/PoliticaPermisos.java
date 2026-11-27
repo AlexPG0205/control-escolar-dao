@@ -5,7 +5,6 @@ import mx.escuela.control.modelo.TipoUsuario;
 
 /**
  * Decide los permisos disponibles según el tipo de usuario.
- * Esqueleto sin implementación.
  */
 public class PoliticaPermisos {
 
@@ -17,6 +16,12 @@ public class PoliticaPermisos {
      * @return {@code true} si el tipo de usuario tiene el permiso
      */
     public boolean tienePermiso(TipoUsuario tipo, Permiso permiso) {
-        throw new UnsupportedOperationException("Pendiente de implementar");
+        return switch (tipo) {
+            case ADMINISTRADOR -> true;
+            case PROFESOR -> permiso == Permiso.CALIFICAR
+                    || permiso == Permiso.CONSULTAR_CALIFICACIONES;
+            case ALUMNO -> permiso == Permiso.CONSULTAR_CALIFICACIONES
+                    || permiso == Permiso.INSCRIBIRSE_MATERIA;
+        };
     }
 }
