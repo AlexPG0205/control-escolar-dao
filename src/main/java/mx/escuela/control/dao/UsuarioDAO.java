@@ -1,9 +1,13 @@
 package mx.escuela.control.dao;
 
 import mx.escuela.control.modelo.Permiso;
+import mx.escuela.control.modelo.TipoUsuario;
 import mx.escuela.control.modelo.Usuario;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -17,8 +21,10 @@ import java.util.Set;
  */
 public class UsuarioDAO {
 
-    private final Map<Integer, Usuario> usuariosPorId = new HashMap<>();
-    private final Set<String> correos = new HashSet<>();
+    private static final Map<TipoUsuario, Set<Permiso>> PERMISOS_POR_TIPO = crearPermisosPorTipo();
+
+    private final Map<Integer, Usuario> usuarios = new HashMap<>();
+    private final Set<String> correosRegistrados = new HashSet<>();
 
     /**
      * Guarda un usuario.
@@ -27,11 +33,11 @@ public class UsuarioDAO {
      * @throws IllegalStateException si el correo ya está registrado
      */
     public void guardar(Usuario usuario) {
-        if (correos.contains(usuario.getCorreo())) {
+        if (correosRegistrados.contains(usuario.getCorreo())) {
             throw new IllegalStateException("El correo ya está registrado: " + usuario.getCorreo());
         }
-        usuariosPorId.put(usuario.getId(), usuario);
-        correos.add(usuario.getCorreo());
+        usuarios.put(usuario.getId(), usuario);
+        correosRegistrados.add(usuario.getCorreo());
     }
 
     /**
@@ -41,7 +47,7 @@ public class UsuarioDAO {
      * @return el usuario encontrado, o vacío si no existe
      */
     public Optional<Usuario> buscarPorId(int id) {
-        return Optional.ofNullable(usuariosPorId.get(id));
+        return Optional.ofNullable(usuarios.get(id));
     }
 
     /**
@@ -50,9 +56,9 @@ public class UsuarioDAO {
      * @param id identificador del usuario
      */
     public void eliminar(int id) {
-        Usuario eliminado = usuariosPorId.remove(id);
-        if (eliminado != null) {
-            correos.remove(eliminado.getCorreo());
+        Usuario usuarioEliminado = usuarios.remove(id);
+        if (usuarioEliminado != null) {
+            correosRegistrados.remove(usuarioEliminado.getCorreo());
         }
     }
 
@@ -65,22 +71,11 @@ public class UsuarioDAO {
      * @throws IllegalArgumentException si el usuario no existe
      */
     public boolean tienePermiso(int idUsuario, Permiso permiso) {
-        Usuario usuario = usuariosPorId.get(idUsuario);
+        Usuario usuario = usuarios.get(idUsuario);
         if (usuario == null) {
             throw new IllegalArgumentException("Usuario inexistente: " + idUsuario);
         }
-        switch (usuario.getTipo()) {
-            case ADMINISTRADOR:
-                return true;
-            case PROFESOR:
-                return permiso == Permiso.CALIFICAR
-                        || permiso == Permiso.CONSULTAR_CALIFICACIONES;
-            case ALUMNO:
-                return permiso == Permiso.CONSULTAR_CALIFICACIONES
-                        || permiso == Permiso.INSCRIBIRSE_MATERIA;
-            default:
-                return false;
-        }
+        return PERMISOS_POR_TIPO.get(usuario.getTipo()).contains(permiso);
     }
 
     /**
@@ -89,6 +84,26 @@ public class UsuarioDAO {
      * @return lista de usuarios
      */
     public List<Usuario> listarTodos() {
-        return new ArrayList<>(usuariosPorId.values());
+        return new ArrayList<>(usuarios.values());
+    }
+
+    /**
+     * Define los permisos que corresponden a cada tipo de usuario.
+     *
+     * @return mapa inmutable de permisos por tipo
+     */
+    private static Map<TipoUsuario, Set<Permiso>> crearPermisosPorTipo() {
+        Map<TipoUsuario, Set<Permiso>> permisos = new EnumMap<>(TipoUsuario.class);
+        permisos.put(TipoUsuario.ADMINISTRADOR,
+                Collections.unmodifiableSet(EnumSet.allOf(Permiso.class)));
+        permisos.put(TipoUsuario.PROFESOR,
+                Collections.unmodifiableSet(EnumSet.of(
+                        Permiso.CALIFICAR,
+                        Permiso.CONSULTAR_CALIFICACIONES)));
+        permisos.put(TipoUsuario.ALUMNO,
+                Collections.unmodifiableSet(EnumSet.of(
+                        Permiso.CONSULTAR_CALIFICACIONES,
+                        Permiso.INSCRIBIRSE_MATERIA)));
+        return Collections.unmodifiableMap(permisos);
     }
 }
